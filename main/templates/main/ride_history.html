@@ -6,6 +6,14 @@
 <div class="card">
     <h1>Ride History</h1>
 
+    <form method="get" style="margin: 20px 0; display: flex; gap: 10px; align-items: end;">
+        <div class="form-group" style="flex: 1; margin-bottom: 0;">
+            <label for="id_query">Search rides</label>
+            {{ search_form.query }}
+        </div>
+        <button type="submit">Search</button>
+    </form>
+
     {% if user_role == 'PASSENGER' %}
         <p><a href="{% url 'main:ride_create' %}">Book a new ride</a></p>
     {% elif user_role == 'DRIVER' %}

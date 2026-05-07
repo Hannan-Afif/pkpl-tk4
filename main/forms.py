@@ -28,3 +28,12 @@ class RideReviewForm(forms.Form):
     def clean_review_text(self):
         value = self.cleaned_data.get('review_text', '').strip()
         return strip_tags(value)
+
+
+class RideHistorySearchForm(forms.Form):
+    query = forms.CharField(required=False, max_length=100)
+
+    def clean_query(self):
+        value = self.cleaned_data.get('query', '').strip()
+        value = strip_tags(value)
+        return value

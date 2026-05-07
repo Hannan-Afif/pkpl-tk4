@@ -4,11 +4,12 @@ from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
 from django.utils.html import escape
+from django.db.models import Q
 from functools import wraps
 from datetime import timedelta
 
 from .models import User, DriverProfile, Ride, RideReview, LoginAttempt
-from .forms import RideRequestForm, RideReviewForm
+from .forms import RideRequestForm, RideReviewForm, RideHistorySearchForm
 
 
 def role_required(*allowed_roles):
@@ -226,6 +227,7 @@ def ride_create(request):
 def ride_history(request):
     """Show ride history with safe ORM filtering."""
     user = request.user_obj
+    search_form = RideHistorySearchForm(request.GET or None)
     ride_filter = {}
 
     if user.role == 'PASSENGER':
@@ -236,6 +238,17 @@ def ride_history(request):
         ride_filter = {}
 
     rides = Ride.objects.filter(**ride_filter).order_by('-created_at') if ride_filter else Ride.objects.none()
+
+    if search_form.is_valid() and search_form.cleaned_data.get('query'):
+        query = search_form.cleaned_data['query']
+        if query.isdigit():
+            rides = rides.filter(id=int(query))
+        else:
+            rides = rides.filter(
+                Q(pickup_location__icontains=query) |
+                Q(dropoff_location__icontains=query)
+            )
+
     reviewed_ride_ids = list(
         RideReview.objects.filter(ride__in=rides).values_list('ride_id', flat=True)
     )
@@ -244,6 +257,7 @@ def ride_history(request):
         'rides': rides,
         'user_role': user.role,
         'reviewed_ride_ids': reviewed_ride_ids,
+        'search_form': search_form,
     })
 
 
