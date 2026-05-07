@@ -106,7 +106,10 @@
             <span style="color: white; margin-right: 20px;">Welcome, {{ request.session.username }}!</span>
             <div class="navbar-right">
                 <a href="{% url 'main:profile' %}">Profile</a>
-                <a href="{% url 'main:logout' %}">Logout</a>
+                <form action="{% url 'main:logout' %}" method="post" style="display: inline; margin-left: 20px;">
+                    {% csrf_token %}
+                    <button type="submit" style="background: none; border: none; color: white; padding: 0; font: inherit; cursor: pointer;">Logout</button>
+                </form>
             </div>
         {% else %}
             <div class="navbar-right">
