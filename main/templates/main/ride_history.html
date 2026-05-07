@@ -41,10 +41,25 @@
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">
                             {% if user_role == 'PASSENGER' and ride.status == 'COMPLETED' and ride.id not in reviewed_ride_ids %}
                                 <a href="{% url 'main:rate_ride' ride.id %}">Rate ride</a>
+                            {% elif user_role == 'PASSENGER' and ride.status == 'PENDING' %}
+                                <form method="post" action="{% url 'main:cancel_ride' ride.id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit">Cancel</button>
+                                </form>
                             {% elif user_role == 'DRIVER' and ride.status == 'PENDING' %}
                                 <form method="post" action="{% url 'main:accept_ride' ride.id %}" style="display:inline;">
                                     {% csrf_token %}
                                     <button type="submit">Accept</button>
+                                </form>
+                            {% elif user_role == 'DRIVER' and ride.status == 'ACCEPTED' and ride.driver_id == request.session.user_id %}
+                                <form method="post" action="{% url 'main:start_ride' ride.id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit">Start</button>
+                                </form>
+                            {% elif user_role == 'DRIVER' and ride.status == 'IN_PROGRESS' and ride.driver_id == request.session.user_id %}
+                                <form method="post" action="{% url 'main:complete_ride' ride.id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit">Complete</button>
                                 </form>
                             {% endif %}
                         </td>

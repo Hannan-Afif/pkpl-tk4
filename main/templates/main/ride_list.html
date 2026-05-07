@@ -25,10 +25,24 @@
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.pickup_location }}</td>
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.dropoff_location }}</td>
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">
-                            <form method="post" action="{% url 'main:accept_ride' ride.id %}">
-                                {% csrf_token %}
-                                <button type="submit">Accept Ride</button>
-                            </form>
+                            {% if ride.status == 'PENDING' %}
+                                <form method="post" action="{% url 'main:accept_ride' ride.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit">Accept Ride</button>
+                                </form>
+                            {% elif ride.status == 'ACCEPTED' and ride.driver_id == request.session.user_id %}
+                                <form method="post" action="{% url 'main:start_ride' ride.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit">Start Ride</button>
+                                </form>
+                            {% elif ride.status == 'IN_PROGRESS' and ride.driver_id == request.session.user_id %}
+                                <form method="post" action="{% url 'main:complete_ride' ride.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit">Complete Ride</button>
+                                </form>
+                            {% else %}
+                                <span>-</span>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}

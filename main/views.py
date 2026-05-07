@@ -286,6 +286,52 @@ def accept_ride(request, ride_id):
 
 
 @login_required_custom
+@role_required('DRIVER')
+@require_http_methods(["POST"])
+@csrf_protect
+def start_ride(request, ride_id):
+    """Driver starts an accepted ride."""
+    ride = get_object_or_404(Ride, id=ride_id, driver=request.user_obj)
+    if ride.status != 'ACCEPTED':
+        return HttpResponse('Ride cannot be started in its current state.', status=400)
+
+    ride.status = 'IN_PROGRESS'
+    ride.save(update_fields=['status'])
+    return redirect('main:driver_queue')
+
+
+@login_required_custom
+@role_required('DRIVER')
+@require_http_methods(["POST"])
+@csrf_protect
+def complete_ride(request, ride_id):
+    """Driver completes an in-progress ride."""
+    ride = get_object_or_404(Ride, id=ride_id, driver=request.user_obj)
+    if ride.status != 'IN_PROGRESS':
+        return HttpResponse('Ride cannot be completed in its current state.', status=400)
+
+    ride.status = 'COMPLETED'
+    ride.completed_at = timezone.now()
+    ride.save(update_fields=['status', 'completed_at'])
+    return redirect('main:driver_queue')
+
+
+@login_required_custom
+@role_required('PASSENGER')
+@require_http_methods(["POST"])
+@csrf_protect
+def cancel_ride(request, ride_id):
+    """Passenger cancels their pending ride."""
+    ride = get_object_or_404(Ride, id=ride_id, passenger=request.user_obj)
+    if ride.status != 'PENDING':
+        return HttpResponse('Only pending rides can be cancelled.', status=400)
+
+    ride.status = 'CANCELLED'
+    ride.save(update_fields=['status'])
+    return redirect('main:ride_history')
+
+
+@login_required_custom
 @role_required('PASSENGER')
 @require_http_methods(["GET", "POST"])
 @csrf_protect
