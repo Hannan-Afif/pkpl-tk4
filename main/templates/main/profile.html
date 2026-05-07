@@ -1,0 +1,55 @@
+{% extends "main/base.html" %}
+
+{% block title %}Profile - Ride-Hailing Platform{% endblock %}
+
+{% block content %}
+{% if not request.session.user_id %}
+    <p>Please log in to view your profile</p>
+{% else %}
+    <div class="card" style="max-width: 600px;">
+        <h1>User Profile</h1>
+        
+        <div style="margin: 20px 0;">
+            <label style="font-weight: bold;">Username:</label>
+            <p>{{ user.username }}</p>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <label style="font-weight: bold;">Email:</label>
+            <p>{{ user.email }}</p>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <label style="font-weight: bold;">Full Name:</label>
+            <p>{{ user.full_name }}</p>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <label style="font-weight: bold;">Role:</label>
+            <p>{{ user.role }}</p>
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <label style="font-weight: bold;">Member Since:</label>
+            <p>{{ user.created_at|date:"F j, Y" }}</p>
+        </div>
+        
+        {% if user.role == "DRIVER" %}
+            <hr>
+            <h2>Driver Information</h2>
+            <div style="margin: 20px 0;">
+                <label style="font-weight: bold;">Vehicle Type:</label>
+                <p>{{ user.driver_profile.vehicle_type }}</p>
+            </div>
+            <div style="margin: 20px 0;">
+                <label style="font-weight: bold;">Vehicle Number:</label>
+                <p>{{ user.driver_profile.vehicle_number }}</p>
+            </div>
+            <div style="margin: 20px 0;">
+                <label style="font-weight: bold;">Rating:</label>
+                <p>{{ user.driver_profile.rating }}/5.0 ({{ user.driver_profile.num_ratings }} ratings)</p>
+            </div>
+        {% endif %}
+    </div>
+{% endif %}
+{% endblock %}
