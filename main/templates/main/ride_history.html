@@ -31,7 +31,7 @@
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.dropoff_location }}</td>
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.get_status_display }}</td>
                         <td style="padding: 10px; border-bottom: 1px solid #eee;">
-                            {% if user_role == 'PASSENGER' and ride.status == 'COMPLETED' and not ride.review %}
+                            {% if user_role == 'PASSENGER' and ride.status == 'COMPLETED' and ride.id not in reviewed_ride_ids %}
                                 <a href="{% url 'main:rate_ride' ride.id %}">Rate ride</a>
                             {% elif user_role == 'DRIVER' and ride.status == 'PENDING' %}
                                 <form method="post" action="{% url 'main:accept_ride' ride.id %}" style="display:inline;">
