@@ -90,3 +90,19 @@ class RideReview(models.Model):
     
     def __str__(self):
         return f"Review for Ride {self.ride.id}: {self.rating}★"
+
+
+class LoginAttempt(models.Model):
+    """Track login attempts for rate limiting (TC-BA-02)"""
+    username = models.CharField(max_length=150)
+    timestamp = models.DateTimeField(auto_now_add=True)
+    success = models.BooleanField(default=False)
+    
+    class Meta:
+        db_table = 'login_attempts'
+        indexes = [
+            models.Index(fields=['username', 'timestamp']),
+        ]
+    
+    def __str__(self):
+        return f"{self.username} - {'Success' if self.success else 'Failed'}"

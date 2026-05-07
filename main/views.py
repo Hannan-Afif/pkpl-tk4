@@ -1,3 +1,199 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.hashers import make_password, check_password
+from django.http import HttpResponse
+from django.views.decorators.http import require_http_methods
+from django.views.decorators.csrf import csrf_protect
+from django.utils import timezone
+from functools import wraps
+from datetime import timedelta
 
-# Create your views here.
+from .models import User, DriverProfile, Ride, RideReview, LoginAttempt
+
+
+def role_required(*allowed_roles):
+    """Decorator to check if user has required role"""
+    def decorator(view_func):
+        @wraps(view_func)
+        def wrapper(request, *args, **kwargs):
+            if not request.user or not hasattr(request, 'user_obj'):
+                return redirect('main:login')
+            
+            if request.user_obj.role not in allowed_roles:
+                return HttpResponse("Access Denied: You don't have permission to access this page.", status=403)
+            
+            return view_func(request, *args, **kwargs)
+        return wrapper
+    return decorator
+
+
+def login_required_custom(view_func):
+    """Decorator to check if user is authenticated"""
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if 'user_id' not in request.session:
+            return redirect('main:login')
+        
+        try:
+            request.user_obj = User.objects.get(id=request.session['user_id'])
+        except User.DoesNotExist:
+            request.session.flush()
+            return redirect('main:login')
+        
+        return view_func(request, *args, **kwargs)
+    return wrapper
+
+
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+def register(request):
+    """User registration view - SECURE"""
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+        password_confirm = request.POST.get('password_confirm', '')
+        role = request.POST.get('role', 'PASSENGER')
+        full_name = request.POST.get('full_name', '').strip()
+        
+        # Validation
+        errors = []
+        if not username or len(username) < 3:
+            errors.append("Username must be at least 3 characters")
+        if not email or '@' not in email:
+            errors.append("Invalid email address")
+        if not password or len(password) < 6:
+            errors.append("Password must be at least 6 characters")
+        if password != password_confirm:
+            errors.append("Passwords don't match")
+        if role not in ['PASSENGER', 'DRIVER', 'ADMIN']:
+            errors.append("Invalid role selected")
+        
+        if User.objects.filter(username=username).exists():
+            errors.append("Username already taken")
+        if User.objects.filter(email=email).exists():
+            errors.append("Email already registered")
+        
+        if errors:
+            return render(request, 'main/register.html', {'errors': errors})
+        
+        # Create user with HASHED password (SECURE - TC-BA-01)
+        user = User.objects.create(
+            username=username,
+            email=email,
+            role=role,
+            full_name=full_name
+        )
+        user.set_password(password)  # Hash password using PBKDF2
+        user.save()
+        
+        # Create driver profile if role is DRIVER
+        if role == 'DRIVER':
+            DriverProfile.objects.create(user=user)
+        
+        return redirect('main:login')
+    
+    return render(request, 'main/register.html')
+
+
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+def login(request):
+    """User login view with rate limiting - SECURE (TC-BA-02)"""
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        
+        if not username or not password:
+            return render(request, 'main/login.html', {'error': 'Username and password required'})
+        
+        # Check rate limiting - SQL INJECTION VULNERABLE IF NOT USING ORM
+        # SECURE: Using Django ORM (parameterized query)
+        five_min_ago = timezone.now() - timedelta(minutes=15)
+        recent_attempts = LoginAttempt.objects.filter(
+            username=username,
+            timestamp__gte=five_min_ago,
+            success=False
+        ).count()
+        
+        if recent_attempts >= 5:
+            return render(request, 'main/login.html', {
+                'error': 'Account temporarily locked due to too many failed login attempts. Try again in 15 minutes.'
+            })
+        
+        # SECURE: Use Django ORM (parameterized query, not raw SQL)
+        user = User.objects.filter(username=username).first()
+        
+        # Check password using secure comparison
+        if user and user.check_password(password):
+            # Reset failed attempts
+            LoginAttempt.objects.filter(username=username, success=False).delete()
+            
+            # Record successful login
+            LoginAttempt.objects.create(username=username, success=True)
+            
+            # Set session
+            request.session['user_id'] = user.id
+            request.session['username'] = user.username
+            request.session['role'] = user.role
+            
+            return redirect('main:dashboard')
+        else:
+            # Record failed attempt
+            LoginAttempt.objects.create(username=username, success=False)
+            
+            return render(request, 'main/login.html', {'error': 'Invalid username or password'})
+    
+    return render(request, 'main/login.html')
+
+
+@login_required_custom
+@require_http_methods(["POST"])
+@csrf_protect
+def logout(request):
+    """User logout - SECURE (TC-BA-03)"""
+    # Invalidate session (SECURE: session destroyed server-side)
+    request.session.flush()
+    return redirect('main:login')
+
+
+@login_required_custom
+def dashboard(request):
+    """User dashboard - shows role-based content"""
+    user = request.user_obj
+    
+    context = {
+        'user': user,
+        'role': user.role,
+    }
+    
+    if user.role == 'PASSENGER':
+        # Show passenger stats
+        context['active_rides'] = Ride.objects.filter(
+            passenger=user,
+            status__in=['PENDING', 'ACCEPTED', 'IN_PROGRESS']
+        ).count()
+        context['completed_rides'] = Ride.objects.filter(
+            passenger=user,
+            status='COMPLETED'
+        ).count()
+    
+    elif user.role == 'DRIVER':
+        # Show driver stats
+        context['active_rides'] = Ride.objects.filter(
+            driver=user,
+            status__in=['ACCEPTED', 'IN_PROGRESS']
+        ).count()
+        context['completed_rides'] = Ride.objects.filter(
+            driver=user,
+            status='COMPLETED'
+        ).count()
+        context['rating'] = user.driver_profile.rating
+    
+    return render(request, 'main/dashboard.html', context)
+
+
+@login_required_custom
+def profile(request):
+    """User profile page"""
+    user = request.user_obj
+    return render(request, 'main/profile.html', {'user': user})
