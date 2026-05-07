@@ -1,0 +1,41 @@
+{% extends "main/base.html" %}
+
+{% block title %}Driver Queue - Ride-Hailing Platform{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Pending Ride Requests</h1>
+
+    {% if rides %}
+        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <thead>
+                <tr>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">ID</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Passenger</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Pickup</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Dropoff</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ride in rides %}
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.id }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.passenger.full_name|default:ride.passenger.username }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.pickup_location }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.dropoff_location }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">
+                            <form method="post" action="{% url 'main:accept_ride' ride.id %}">
+                                {% csrf_token %}
+                                <button type="submit">Accept Ride</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No pending rides available.</p>
+    {% endif %}
+</div>
+{% endblock %}

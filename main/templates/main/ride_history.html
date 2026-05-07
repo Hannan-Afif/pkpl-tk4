@@ -1,0 +1,51 @@
+{% extends "main/base.html" %}
+
+{% block title %}Ride History - Ride-Hailing Platform{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Ride History</h1>
+
+    {% if user_role == 'PASSENGER' %}
+        <p><a href="{% url 'main:ride_create' %}">Book a new ride</a></p>
+    {% elif user_role == 'DRIVER' %}
+        <p><a href="{% url 'main:driver_queue' %}">View ride queue</a></p>
+    {% endif %}
+
+    {% if rides %}
+        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <thead>
+                <tr>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">ID</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Pickup</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Dropoff</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Status</th>
+                    <th style="text-align: left; border-bottom: 1px solid #ddd; padding: 10px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ride in rides %}
+                    <tr>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.id }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.pickup_location }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.dropoff_location }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">{{ ride.get_status_display }}</td>
+                        <td style="padding: 10px; border-bottom: 1px solid #eee;">
+                            {% if user_role == 'PASSENGER' and ride.status == 'COMPLETED' and not ride.review %}
+                                <a href="{% url 'main:rate_ride' ride.id %}">Rate ride</a>
+                            {% elif user_role == 'DRIVER' and ride.status == 'PENDING' %}
+                                <form method="post" action="{% url 'main:accept_ride' ride.id %}" style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit">Accept</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No rides found.</p>
+    {% endif %}
+</div>
+{% endblock %}

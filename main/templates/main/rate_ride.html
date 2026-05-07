@@ -1,0 +1,22 @@
+{% extends "main/base.html" %}
+
+{% block title %}Rate Ride - Ride-Hailing Platform{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 20px auto;">
+    <h1>Rate Ride #{{ ride.id }}</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_rating">Rating (1-5)</label>
+            {{ form.rating }}
+        </div>
+        <div class="form-group">
+            <label for="id_review_text">Review</label>
+            {{ form.review_text }}
+        </div>
+        <button type="submit">Submit Review</button>
+    </form>
+</div>
+{% endblock %}

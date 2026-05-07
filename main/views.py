@@ -1,13 +1,14 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth.hashers import make_password, check_password
 from django.http import HttpResponse
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
+from django.utils.html import escape
 from functools import wraps
 from datetime import timedelta
 
 from .models import User, DriverProfile, Ride, RideReview, LoginAttempt
+from .forms import RideRequestForm, RideReviewForm
 
 
 def role_required(*allowed_roles):
@@ -15,7 +16,7 @@ def role_required(*allowed_roles):
     def decorator(view_func):
         @wraps(view_func)
         def wrapper(request, *args, **kwargs):
-            if not request.user or not hasattr(request, 'user_obj'):
+            if not hasattr(request, 'user_obj'):
                 return redirect('main:login')
             
             if request.user_obj.role not in allowed_roles:
@@ -197,3 +198,122 @@ def profile(request):
     """User profile page"""
     user = request.user_obj
     return render(request, 'main/profile.html', {'user': user})
+
+
+@login_required_custom
+@role_required('PASSENGER')
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+def ride_create(request):
+    """Passenger creates a ride request."""
+    if request.method == 'POST':
+        form = RideRequestForm(request.POST)
+        if form.is_valid():
+            Ride.objects.create(
+                passenger=request.user_obj,
+                pickup_location=form.cleaned_data['pickup_location'],
+                dropoff_location=form.cleaned_data['dropoff_location'],
+                status='PENDING',
+            )
+            return redirect('main:ride_history')
+    else:
+        form = RideRequestForm()
+
+    return render(request, 'main/ride_create.html', {'form': form})
+
+
+@login_required_custom
+def ride_history(request):
+    """Show ride history with safe ORM filtering."""
+    user = request.user_obj
+    ride_filter = {}
+
+    if user.role == 'PASSENGER':
+        ride_filter['passenger'] = user
+    elif user.role == 'DRIVER':
+        ride_filter['driver'] = user
+    else:
+        ride_filter = {}
+
+    rides = Ride.objects.filter(**ride_filter).order_by('-created_at') if ride_filter else Ride.objects.none()
+    reviewed_ride_ids = list(
+        RideReview.objects.filter(ride__in=rides).values_list('ride_id', flat=True)
+    )
+
+    return render(request, 'main/ride_history.html', {
+        'rides': rides,
+        'user_role': user.role,
+        'reviewed_ride_ids': reviewed_ride_ids,
+    })
+
+
+@login_required_custom
+@role_required('DRIVER')
+def driver_queue(request):
+    """Driver view of available ride requests."""
+    rides = Ride.objects.filter(status='PENDING').order_by('-created_at')
+    return render(request, 'main/ride_list.html', {'rides': rides})
+
+
+@login_required_custom
+@role_required('DRIVER')
+@require_http_methods(["POST"])
+@csrf_protect
+def accept_ride(request, ride_id):
+    """Driver accepts a pending ride."""
+    ride = get_object_or_404(Ride, id=ride_id)
+    if ride.status != 'PENDING':
+        return HttpResponse('Ride is no longer available.', status=400)
+
+    ride.driver = request.user_obj
+    ride.status = 'ACCEPTED'
+    ride.save(update_fields=['driver', 'status'])
+    return redirect('main:driver_queue')
+
+
+@login_required_custom
+@role_required('PASSENGER')
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+def rate_ride(request, ride_id):
+    """Passenger rates a completed ride."""
+    ride = get_object_or_404(Ride, id=ride_id, passenger=request.user_obj)
+    if ride.status != 'COMPLETED':
+        return HttpResponse('You can only rate completed rides.', status=400)
+
+    review = getattr(ride, 'review', None)
+
+    if request.method == 'POST':
+        form = RideReviewForm(request.POST)
+        if form.is_valid():
+            review_text = escape(form.cleaned_data['review_text'])
+            existing_review = getattr(ride, 'review', None)
+            review_obj, created = RideReview.objects.update_or_create(
+                ride=ride,
+                defaults={
+                    'rating': form.cleaned_data['rating'],
+                    'review_text': review_text,
+                },
+            )
+
+            if ride.driver and hasattr(ride.driver, 'driver_profile'):
+                profile = ride.driver.driver_profile
+                total_rating = profile.rating * profile.num_ratings
+                if existing_review:
+                    total_rating -= existing_review.rating
+                else:
+                    profile.num_ratings += 1
+
+                total_rating += review_obj.rating
+                if profile.num_ratings > 0:
+                    profile.rating = total_rating / profile.num_ratings
+                profile.save(update_fields=['rating', 'num_ratings'])
+
+            return redirect('main:ride_history')
+    else:
+        form = RideReviewForm(initial={
+            'rating': review.rating if review else 5,
+            'review_text': review.review_text if review else '',
+        })
+
+    return render(request, 'main/rate_ride.html', {'form': form, 'ride': ride, 'review': review})
