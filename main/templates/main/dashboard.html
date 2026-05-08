@@ -13,8 +13,8 @@
 {% else %}
     <div class="card">
         <h1>Dashboard</h1>
-        <p>Welcome, {{ request.session.username }}!</p>
-        <p>Role: <strong>{{ request.session.role }}</strong></p>
+        <p>Welcome, {{ request.session.username|force_escape }}!</p>
+        <p>Role: <strong>{{ request.session.role|force_escape }}</strong></p>
         
         {% if request.session.role == "PASSENGER" %}
             <h2>Passenger Statistics</h2>

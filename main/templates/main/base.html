@@ -103,7 +103,7 @@
     <nav>
         <a href="{% url 'main:dashboard' %}">Home</a>
         {% if request.session.user_id %}
-            <span style="color: white; margin-right: 20px;">Welcome, {{ request.session.username }}!</span>
+            <span style="color: white; margin-right: 20px;">Welcome, {{ request.session.username|force_escape }}!</span>
             <div class="navbar-right">
                 {% if request.session.role == 'ADMIN' %}
                     <a href="{% url 'main:admin_panel' %}">Admin</a>

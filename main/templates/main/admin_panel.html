@@ -37,7 +37,7 @@
     <h2>Recent Users</h2>
     <ul>
         {% for user in recent_users %}
-            <li>{{ user.username }} - {{ user.role }} - {{ user.created_at|date:"Y-m-d H:i" }}</li>
+            <li>{{ user.username|force_escape }} - {{ user.role|force_escape }} - {{ user.created_at|date:"Y-m-d H:i" }}</li>
         {% empty %}
             <li>No users found.</li>
         {% endfor %}
@@ -46,7 +46,7 @@
     <h2 style="margin-top: 24px;">Recent Rides</h2>
     <ul>
         {% for ride in recent_rides %}
-            <li>#{{ ride.id }} - {{ ride.pickup_location }} to {{ ride.dropoff_location }} - {{ ride.get_status_display }}</li>
+            <li>#{{ ride.id }} - {{ ride.pickup_location|force_escape }} to {{ ride.dropoff_location|force_escape }} - {{ ride.get_status_display }}</li>
         {% empty %}
             <li>No rides found.</li>
         {% endfor %}

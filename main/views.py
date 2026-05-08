@@ -3,7 +3,7 @@ from django.http import HttpResponse
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from django.utils import timezone
-from django.utils.html import escape
+from django.utils.html import strip_tags
 from django.db.models import Q
 from functools import wraps
 from datetime import timedelta
@@ -50,12 +50,12 @@ def login_required_custom(view_func):
 def register(request):
     """User registration view - SECURE"""
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip()
-        email = request.POST.get('email', '').strip()
+        username = strip_tags(request.POST.get('username', '').strip())
+        email = strip_tags(request.POST.get('email', '').strip())
         password = request.POST.get('password', '')
         password_confirm = request.POST.get('password_confirm', '')
         role = request.POST.get('role', 'PASSENGER')
-        full_name = request.POST.get('full_name', '').strip()
+        full_name = strip_tags(request.POST.get('full_name', '').strip())
         
         # Validation
         errors = []
@@ -102,7 +102,7 @@ def register(request):
 def login(request):
     """User login view with rate limiting - SECURE (TC-BA-02)"""
     if request.method == 'POST':
-        username = request.POST.get('username', '').strip()
+        username = strip_tags(request.POST.get('username', '').strip())
         password = request.POST.get('password', '')
         
         if not username or not password:
@@ -370,7 +370,7 @@ def rate_ride(request, ride_id):
     if request.method == 'POST':
         form = RideReviewForm(request.POST)
         if form.is_valid():
-            review_text = escape(form.cleaned_data['review_text'])
+            review_text = form.cleaned_data['review_text']
             existing_review = getattr(ride, 'review', None)
             review_obj, created = RideReview.objects.update_or_create(
                 ride=ride,

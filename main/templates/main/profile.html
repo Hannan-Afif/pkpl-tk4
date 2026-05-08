@@ -11,22 +11,22 @@
         
         <div style="margin: 20px 0;">
             <label style="font-weight: bold;">Username:</label>
-            <p>{{ user.username }}</p>
+            <p>{{ user.username|force_escape }}</p>
         </div>
         
         <div style="margin: 20px 0;">
             <label style="font-weight: bold;">Email:</label>
-            <p>{{ user.email }}</p>
+            <p>{{ user.email|force_escape }}</p>
         </div>
         
         <div style="margin: 20px 0;">
             <label style="font-weight: bold;">Full Name:</label>
-            <p>{{ user.full_name }}</p>
+            <p>{{ user.full_name|force_escape }}</p>
         </div>
         
         <div style="margin: 20px 0;">
             <label style="font-weight: bold;">Role:</label>
-            <p>{{ user.role }}</p>
+            <p>{{ user.role|force_escape }}</p>
         </div>
         
         <div style="margin: 20px 0;">
@@ -39,11 +39,11 @@
             <h2>Driver Information</h2>
             <div style="margin: 20px 0;">
                 <label style="font-weight: bold;">Vehicle Type:</label>
-                <p>{{ user.driver_profile.vehicle_type }}</p>
+                <p>{{ user.driver_profile.vehicle_type|force_escape }}</p>
             </div>
             <div style="margin: 20px 0;">
                 <label style="font-weight: bold;">Vehicle Number:</label>
-                <p>{{ user.driver_profile.vehicle_number }}</p>
+                <p>{{ user.driver_profile.vehicle_number|force_escape }}</p>
             </div>
             <div style="margin: 20px 0;">
                 <label style="font-weight: bold;">Rating:</label>
