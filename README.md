@@ -745,7 +745,13 @@ Kerentanan yang ditangani dalam aplikasi ini:
 
 ---
 
-## 9. Demonstration Video
+## 9. Demonstration Video & UI Screenshot
+
+**UI Screenshot**
+![alt text](Home.png)
+
+**Fitur Keamanan Rate Limiting Login**
+![alt text](RateLimitingLogin.png)
 
 **Video Demo:** [Link YouTube - Private/Unlisted]
 - **Durasi:** 10-15 menit
