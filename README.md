@@ -747,11 +747,13 @@ Kerentanan yang ditangani dalam aplikasi ini:
 
 ## 9. Demonstration Video & UI Screenshot
 
-**UI Screenshot**
-![alt text](Home.png)
+### Screenshots
 
-**Fitur Keamanan Rate Limiting Login**
-![alt text](RateLimitingLogin.png)
+**Home Page / Dashboard**
+![Home Dashboard](static/images/Home.png)
+
+**Rate Limiting Protection - Login Security**
+![Rate Limiting Login](static/images/RateLimitingLogin.png)
 
 **Video Demo:** [Link YouTube - Private/Unlisted]
 - **Durasi:** 10-15 menit
