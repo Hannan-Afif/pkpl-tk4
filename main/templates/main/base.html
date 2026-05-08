@@ -105,6 +105,9 @@
         {% if request.session.user_id %}
             <span style="color: white; margin-right: 20px;">Welcome, {{ request.session.username }}!</span>
             <div class="navbar-right">
+                {% if request.session.role == 'ADMIN' %}
+                    <a href="{% url 'main:admin_panel' %}">Admin</a>
+                {% endif %}
                 <a href="{% url 'main:ride_history' %}">Rides</a>
                 <a href="{% url 'main:profile' %}">Profile</a>
                 <form action="{% url 'main:logout' %}" method="post" style="display: inline; margin-left: 20px;">

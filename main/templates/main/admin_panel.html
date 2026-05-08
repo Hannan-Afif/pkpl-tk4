@@ -1,0 +1,55 @@
+{% extends "main/base.html" %}
+
+{% block title %}Admin Panel - Ride-Hailing Platform{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>Admin Panel</h1>
+    <p>Restricted overview for the ADMIN role.</p>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin: 24px 0;">
+        <div style="background: #e3f2fd; padding: 16px; border-radius: 6px;">
+            <strong>Total Users</strong>
+            <div style="font-size: 24px; margin-top: 8px;">{{ total_users }}</div>
+        </div>
+        <div style="background: #f1f8e9; padding: 16px; border-radius: 6px;">
+            <strong>Passengers</strong>
+            <div style="font-size: 24px; margin-top: 8px;">{{ total_passengers }}</div>
+        </div>
+        <div style="background: #fff3e0; padding: 16px; border-radius: 6px;">
+            <strong>Drivers</strong>
+            <div style="font-size: 24px; margin-top: 8px;">{{ total_drivers }}</div>
+        </div>
+        <div style="background: #fce4ec; padding: 16px; border-radius: 6px;">
+            <strong>Total Rides</strong>
+            <div style="font-size: 24px; margin-top: 8px;">{{ total_rides }}</div>
+        </div>
+        <div style="background: #ede7f6; padding: 16px; border-radius: 6px;">
+            <strong>Pending Rides</strong>
+            <div style="font-size: 24px; margin-top: 8px;">{{ pending_rides }}</div>
+        </div>
+        <div style="background: #e8f5e9; padding: 16px; border-radius: 6px;">
+            <strong>Completed Rides</strong>
+            <div style="font-size: 24px; margin-top: 8px;">{{ completed_rides }}</div>
+        </div>
+    </div>
+
+    <h2>Recent Users</h2>
+    <ul>
+        {% for user in recent_users %}
+            <li>{{ user.username }} - {{ user.role }} - {{ user.created_at|date:"Y-m-d H:i" }}</li>
+        {% empty %}
+            <li>No users found.</li>
+        {% endfor %}
+    </ul>
+
+    <h2 style="margin-top: 24px;">Recent Rides</h2>
+    <ul>
+        {% for ride in recent_rides %}
+            <li>#{{ ride.id }} - {{ ride.pickup_location }} to {{ ride.dropoff_location }} - {{ ride.get_status_display }}</li>
+        {% empty %}
+            <li>No rides found.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

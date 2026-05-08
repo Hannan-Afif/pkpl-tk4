@@ -190,6 +190,12 @@ def dashboard(request):
             status='COMPLETED'
         ).count()
         context['rating'] = user.driver_profile.rating
+    elif user.role == 'ADMIN':
+        context['total_users'] = User.objects.count()
+        context['total_passengers'] = User.objects.filter(role='PASSENGER').count()
+        context['total_drivers'] = User.objects.filter(role='DRIVER').count()
+        context['total_rides'] = Ride.objects.count()
+        context['pending_rides'] = Ride.objects.filter(status='PENDING').count()
     
     return render(request, 'main/dashboard.html', context)
 
@@ -199,6 +205,24 @@ def profile(request):
     """User profile page"""
     user = request.user_obj
     return render(request, 'main/profile.html', {'user': user})
+
+
+@login_required_custom
+@role_required('ADMIN')
+def admin_panel(request):
+    """Admin overview with global stats and recent records."""
+    context = {
+        'total_users': User.objects.count(),
+        'total_passengers': User.objects.filter(role='PASSENGER').count(),
+        'total_drivers': User.objects.filter(role='DRIVER').count(),
+        'total_admins': User.objects.filter(role='ADMIN').count(),
+        'total_rides': Ride.objects.count(),
+        'pending_rides': Ride.objects.filter(status='PENDING').count(),
+        'completed_rides': Ride.objects.filter(status='COMPLETED').count(),
+        'recent_users': User.objects.order_by('-created_at')[:5],
+        'recent_rides': Ride.objects.order_by('-created_at')[:5],
+    }
+    return render(request, 'main/admin_panel.html', context)
 
 
 @login_required_custom
