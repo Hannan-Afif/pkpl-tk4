@@ -67,7 +67,7 @@ def register(request):
             errors.append("Password must be at least 6 characters")
         if password != password_confirm:
             errors.append("Passwords don't match")
-        if role not in ['PASSENGER', 'DRIVER', 'ADMIN']:
+        if role not in ['PASSENGER', 'DRIVER']:
             errors.append("Invalid role selected")
         
         if User.objects.filter(username=username).exists():
