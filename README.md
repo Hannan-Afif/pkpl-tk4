@@ -554,11 +554,11 @@ Aplikasi diuji menggunakan test-case resmi pada file `Tugas3 Test case.xlsx`.
 
 #### 4.1 Test Cases Spesifik Ride-Hailing (3 tests)
 
-| No. | Test Case ID | Kerentanan | Skenario | Input | Status | Bukti |
-|-----|--------------|------------|---------|-------|--------|-------|
-| 1 | TC-SQLi-04g | SQL Injection (CWE-89) | Pencarian Riwayat Perjalanan | `User ID: 5 OR 1=1` | ✅ PASS | Hanya menampilkan riwayat user yang login; tidak ada kebocoran data |
-| 2 | TC-CI-04g | Code Injection / XSS (CWE-79) | Review / Catatan Pesanan | `<svg/onload=alert('xss')>` | ✅ PASS | Payload di-strip/di-escape, tidak ada eksekusi JS |
-| 3 | TC-CSRF-04g | CSRF (CWE-352) | Form Pemesanan / Cancel | POST tanpa CSRF token | ✅ PASS | Server mengembalikan HTTP 403 Forbidden |
+| No. | Test Case ID | Kerentanan | Skenario | Input | Status | 
+|-----|--------------|------------|---------|-------|--------|
+| 1 | TC-SQLi-04g | SQL Injection (CWE-89) | Pencarian Riwayat Perjalanan | `User ID: 5 OR 1=1` | ✅ PASS |
+| 2 | TC-CI-04g | Code Injection / XSS (CWE-79) | Review / Catatan Pesanan | `<svg/onload=alert('xss')>` | ✅ PASS | 
+| 3 | TC-CSRF-04g | CSRF (CWE-352) | Form Pemesanan / Cancel | POST tanpa CSRF token | ✅ PASS |
 
 #### 4.2 General Test Cases (14 tests)
 
@@ -755,12 +755,12 @@ Kerentanan yang ditangani dalam aplikasi ini:
 **Rate Limiting Protection - Login Security**
 ![Rate Limiting Login](static/images/RateLimitingLogin.png)
 
-**Video Demo:** [Link YouTube - Private/Unlisted]
+**Video Demo:** [\[Link YouTube - Private/Unlisted\]](https://www.youtube.com/watch?v=YqNpSSlCuEA)
 - **Durasi:** 10-15 menit
 - **Konten:**
   1. Functional Demo (2 min) - Workflow perjalanan end-to-end
-  2. Test Case Execution (5 min) - Jalankan 17 test cases
-  3. Security Explanation (5 min) - Diskusi 4 mitigasi keamanan
-  4. Admin Panel (2 min) - Admin role dan statistik
+  2. Admin Panel (2 min) - Admin role dan statistik
+  3. Test Case Execution (5 min) - Jalankan 17 test cases
+  4. Security Explanation (5 min) - Diskusi 4 mitigasi keamanan
 
 ---
