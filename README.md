@@ -1,4 +1,10 @@
+<details>
+
+<summary>
+
 # Aplikasi Ride-Hailing Platform Aman (PKPL Tugas 3)
+
+</summary>
 
 ## 1. Deskripsi Aplikasi
 
@@ -764,3 +770,38 @@ Kerentanan yang ditangani dalam aplikasi ini:
   4. Security Explanation (5 min) - Diskusi 4 mitigasi keamanan
 
 ---
+</details>
+
+<details>
+
+<summary>
+
+# Aplikasi Ride-Hailing Unit Testing dan Pentesting (PKPL Tugas 4)
+
+</summary>
+
+## Pentesting
+### 1. Passive Reconnaissance (OWASP ZAP)
+Pada tahap ini, kami menggunakan fitur *Manual Explore* pada OWASP ZAP untuk melakukan *passive scanning*. ZAP memonitor *traffic* HTTP tanpa mengirimkan *payload* serangan. 
+
+**Hasil Temuan Passive Scan ZAP:**
+* **Vulnerability:** Content Security Policy (CSP) Header Not Set
+  * **Risk:** Medium
+  * **Description:** Aplikasi tidak mendefinisikan CSP, sehingga berpotensi rentan terhadap eksekusi script tidak terpercaya (XSS) jika ada celah lain.
+* **Vulnerability:** Server Leaks Version Information via "Server" HTTP Response Header Field
+  * **Risk:** Low
+  * **Description:** The web/application server is leaking version information via the "Server" HTTP response header. Access to such information may facilitate attackers identifying other vulnerabilities your web/application server is subject to.
+
+### 2. Active Reconnaissance (Nmap)
+Kami menggunakan Nmap untuk melakukan *scanning* port dan identifikasi *service* yang berjalan pada environment lokal.
+
+**Command:** `nmap -sV -p 8000 localhost`
+
+**Hasil (Output):**
+PORT     STATE SERVICE VERSION
+8000/tcp open  http    WSGIServer 0.2 (Python 3.12.5)
+
+**Analisis:**
+Dari hasil *scanning*, teridentifikasi bahwa aplikasi berjalan pada port 8000 menggunakan WSGIServer berbasis Python. Informasi ini mengonfirmasi bahwa target menggunakan *framework* berbasis Python (Django).
+
+</details>
