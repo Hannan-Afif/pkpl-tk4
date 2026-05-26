@@ -789,7 +789,7 @@ Pengujian unit (Unit Testing) berfokus pada validasi teknis dari kontrol keamana
 
 Total **29 test cases** telah dijalankan dan seluruhnya **PASSED (100%)**.
 
-![Hasil Unit Testing - 29 Tests](image-3.png)
+![Hasil Unit Testing - 29 Tests](static/images/unit-test-results.png)
 
 #### SQL Injection Prevention (CWE-89) — 5 Tests
 
@@ -878,10 +878,10 @@ Melalui pemantauan *traffic* menggunakan fitur *Manual Explore* ZAP (tanpa mengi
 
 **📸 Bukti Reconnaissance:**
  
-![Hasil Nmap Scan](image.png)
+![Hasil Nmap Scan](static/images/nmap-scan.png)
 *Keterangan: Cuplikan hasil terminal saat melakukan port scanning dengan nmap.*
 
-![Hasil ZAP Spidering](image-1.png)
+![Hasil ZAP Spidering](static/images/zap-spidering.png)
 *Keterangan: Cuplikan hasil saat melakukan spidering dengan OWASP ZAP.*
 
 ### 2.2 Threat Modeling
@@ -913,11 +913,11 @@ Pendekatan scanning mencakup pemeriksaan otomatis dan manual untuk empat area ke
 
 **📊 Hasil Scanning dan Enumerasi:**
 1. **Network Level:** `nmap` mengonfirmasi hanya port `8000` yang terbuka, tidak ada eksposur service database secara langsung.
-![Hasil Nmap Scan](image.png)
+![Hasil Nmap Scan](static/images/nmap-scan.png)
 
 2. **Application Level:** OWASP ZAP menemukan endpoint berikut untuk diuji secara manual:
    - `/login/`, `/register/`, `/rides/create/`, `/rides/<id>/cancel/`, `/rides/<id>/rate/`
-![Scanning with Zap](image-2.png)
+![Scanning with Zap](static/images/zap-scanning.png)
 
 **🛡️ Verifikasi Mitigasi Awal:**
 - **CSRF Protection:**
