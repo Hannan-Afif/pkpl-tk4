@@ -761,12 +761,12 @@ Kerentanan yang ditangani dalam aplikasi ini:
 **Rate Limiting Protection - Login Security**
 ![Rate Limiting Login](static/images/RateLimitingLogin.png)
 
-**Video Demo:** [\[Link YouTube - Private/Unlisted\]](https://www.youtube.com/watch?v=YqNpSSlCuEA)
+**Video Demo:** [\[Link YouTube - Unlisted\]](https://www.youtube.com/watch?v=YqNpSSlCuEA)
 - **Durasi:** 10-15 menit
 - **Konten:**
   1. Functional Demo (2 min) - Workflow perjalanan end-to-end
   2. Admin Panel (2 min) - Admin role dan statistik
-  3. Test Case Execution (5 min) - Jalankan 17 test cases
+   3. Test Case Execution (5 min) - Jalankan 29 test cases
   4. Security Explanation (5 min) - Diskusi 4 mitigasi keamanan
 
 ---
@@ -812,7 +812,7 @@ Total **29 test cases** telah dijalankan dan seluruhnya **PASSED (100%)**.
 | 10 | `test_xss_on_ride_create` | Mengirimkan payload XSS pada field pickup dan dropoff location. Memverifikasi sanitasi input pada pembuatan perjalanan. | ✅ **PASS** |
 | 11 | `test_template_injection` | Mengirimkan payload SSTI (`{{7*7}}`, `{{config}}`, `{{settings.SECRET_KEY}}`) pada fitur search. Memastikan template engine tidak mengeksekusi input. | ✅ **PASS** |
 
-#### Broken Authentication Prevention (CWE-256/CWE-916) — 8 Tests
+#### Broken Authentication Prevention (CWE-256/CWE-916) — 10 Tests
 
 | No | Fungsi Pengujian | Deskripsi Skenario | Status |
 |:---:|---|---|:---:|
