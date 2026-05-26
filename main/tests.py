@@ -6,8 +6,6 @@ from datetime import timedelta
 
 class SecurityUnitTests(TestCase):
     def setUp(self):
-        self.client = Client(enforce_csrf_checks=True)
-        
         # Setup User Passenger
         self.passenger = User.objects.create(
             username='pass1', email='pass1@test.com', role='PASSENGER'

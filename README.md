@@ -764,3 +764,151 @@ Kerentanan yang ditangani dalam aplikasi ini:
   4. Security Explanation (5 min) - Diskusi 4 mitigasi keamanan
 
 ---
+
+
+
+# Unit Testing dan Pentesting Aplikasi Ride-Hailing (PKPL Tugas 4)
+
+## 1. Laporan Unit Testing
+
+Pengujian unit (Unit Testing) berfokus pada validasi teknis dari kontrol keamanan yang telah diimplementasikan dalam kode sumber (White-box testing). Modul pengujian dijalankan secara otomatis menggunakan *framework* pengujian bawaan `django.test` untuk memastikan setiap mekanisme pertahanan bekerja secara terisolasi.
+
+### 1.1 Skenario dan Hasil Pengujian Keamanan
+
+![Hasil Unti Testing](image-3.png)
+
+| No | Fungsi Pengujian | Target Kerentanan (CWE) | Deskripsi Skenario | Status |
+|:---:|---|---|---|:---:|
+| 1 | `test_sqli_prevention_on_search` | SQL Injection (CWE-89) | Mengirimkan *payload malicious* (`' OR '1'='1`) pada parameter pencarian riwayat perjalanan untuk memverifikasi fungsionalitas ORM dan *parameterized query*. | ✅ **PASS** |
+| 2 | `test_xss_prevention_on_ride_review` | Code Injection / XSS (CWE-79) | Mensimulasikan input *review* yang mengandung tag HTML/Script (`<script>alert('Hacked')</script>`). Memverifikasi fungsi `strip_tags` dan sanitasi *backend*. | ✅ **PASS** |
+| 3 | `test_password_hashing` | Broken Authentication (CWE-256) | Memastikan *password* pengguna (`SecurePass123`) disimpan dalam bentuk *hash* dan tidak terekspos dalam bentuk *plaintext*. | ✅ **PASS** |
+| 4 | `test_brute_force_rate_limiting` | Broken Authentication (CWE-916) | Mensimulasikan serangan *Brute-Force* dengan melakukan 5x percobaan *login* gagal beruntun. Memastikan percobaan ke-6 ditolak sementara waktu. | ✅ **PASS** |
+| 5 | `test_csrf_protection_on_cancel_ride` | CSRF (CWE-352) | Mengirimkan *request* POST (pembatalan perjalanan) tanpa menyertakan `CSRF Token`. Memverifikasi sistem menolak aksi dengan merespons `HTTP 403 Forbidden`. | ✅ **PASS** |
+
+### 1.2 Kesimpulan Unit Testing
+
+Seluruh skenario pengujian unit keamanan berhasil dieksekusi tanpa ada kegagalan (100% *Pass Rate*). Hal ini membuktikan bahwa mekanisme pertahanan aplikatif di tingkat fungsi dan *controller* (`views.py`) telah bekerja secara efektif dan sesuai dengan desain *secure coding*.
+
+---
+
+## 2. Laporan Pentesting
+
+Berbeda dengan unit testing, *pentesting* berfokus pada pengujian aplikasi secara Black-box ketika aplikasi sedang berjalan (*runtime*). Laporan ini mencakup semua tahapan pentesting yang diwajibkan: **Passive & Active Reconnaissance, Threat Modeling, Scanning & Enumeration, Exploitation & Testing, serta Reporting & Remediation.**
+
+### 2.1 Passive & Active Reconnaissance
+
+**🔍 Tool Utama yang Digunakan:**
+- **OWASP ZAP**: Melakukan *passive scanning* melalui fitur *Manual Explore* dan *spidering* endpoint aplikasi web.
+- `nmap`: Melakukan *active scanning* untuk memetakan port dan identifikasi *service* pada host target.
+
+**👀 Hasil Reconnaissance Pasif (OWASP ZAP):**
+Melalui pemantauan *traffic* menggunakan fitur *Manual Explore* ZAP (tanpa mengirimkan payload serangan), ditemukan beberapa informasi awal:
+- **Target Utama:** Aplikasi web Django berjalan di `http://localhost:8000`.
+- **Temuan ZAP (Passive Scan):**
+  - 🔶 **Medium - Content Security Policy (CSP) Header Not Set:** Aplikasi tidak mendefinisikan CSP, sehingga berpotensi rentan terhadap eksekusi script tidak terpercaya (XSS) jika terdapat celah injeksi.
+  - ⚠️ **Low - Server Leaks Version Information:** Web server membocorkan informasi versi melalui HTTP response header `"Server"`. Akses ke informasi ini dapat memudahkan penyerang mengidentifikasi kerentanan spesifik pada server.
+
+**⚡ Hasil Reconnaissance Aktif (Nmap & ZAP):**
+- **Nmap Port Scanning:** Dilakukan untuk mengidentifikasi *service* yang berjalan pada environment lokal menggunakan command `nmap -sV -p 8000 localhost`.
+  - **Output Nmap:** `PORT: 8000/tcp | STATE: open | SERVICE: http | VERSION: WSGIServer 0.2 (Python 3.12.5)`
+  - **Analisis:** Mengonfirmasi bahwa target berjalan menggunakan WSGIServer berbasis Python, memvalidasi asumsi bahwa target menggunakan framework Django.
+- **ZAP Spidering:** Melakukan *spidering* / meng-crawl URL internal secara aktif untuk menemukan *endpoint* penting (seperti: form, *login*, *register*, *ride creation*, *rating*, dan *cancel*) serta mengidentifikasi parameter masukan pengguna.
+
+**📸 Bukti Reconnaissance:**
+ 
+![Hasil Nmap Scan](image.png)
+*Keterangan: Cuplikan hasil terminal saat melakukan port scanning dengan nmap.*
+
+![Hasil ZAP Spidering](image-1.png)
+*Keterangan: Cuplikan hasil saat melakukan spidering dengan OWASP ZAP.*
+
+### 2.2 Threat Modeling
+
+Identifikasi ancaman untuk aplikasi ride-hailing ini:
+
+**👥 Aktor Potensial:**
+- Attacker tidak terautentikasi (Public)
+- Pengguna biasa (PASSENGER)
+- Sopir (DRIVER)
+- Admin (ADMIN)
+
+**💎 Aset Penting:**
+- Kredensial pengguna (Username, Password, Email)
+- Data perjalanan dan lokasi (Jemput/Dropoff)
+- Privilege admin dan akses statistik global
+- Session ID dan CSRF token
+
+**🎯 Potensi Serangan (Threats):**
+- **Broken Authentication:** Brute-force login atau bypass otentikasi.
+- **CSRF (Cross-Site Request Forgery):** Men-submit aksi sensitif tanpa token yang valid.
+- **SQL Injection:** Memanipulasi query database melalui field search atau filter.
+- **Code Injection / XSS:** Memasukkan payload malicious ke review atau input pengguna lainnya.
+- **Unauthorized Access:** Role escalation dan percobaan akses ke halaman admin.
+
+### 2.3 Scanning & Enumeration
+
+Pendekatan scanning mencakup pemeriksaan otomatis dan manual untuk empat area kerentanan utama yang diwajibkan:
+
+**📊 Hasil Scanning dan Enumerasi:**
+1. **Network Level:** `nmap` mengonfirmasi hanya port `8000` yang terbuka, tidak ada eksposur service database secara langsung.
+![Hasil Nmap Scan](image.png)
+
+2. **Application Level:** OWASP ZAP menemukan endpoint berikut untuk diuji secara manual:
+   - `/login/`, `/register/`, `/rides/create/`, `/rides/<id>/cancel/`, `/rides/<id>/rate/`
+![Scanning with Zap](image-2.png)
+
+**🛡️ Verifikasi Mitigasi Awal:**
+- **CSRF Protection:**
+  - Semua form POST kritis terpantau memiliki token CSRF (`@csrf_protect`).
+  - Request POST tanpa token mengembalikan `HTTP 403 Forbidden`.
+- **Broken Authentication:**
+  - Mekanisme login menggunakan rate limiting (maksimal 5 percobaan salah per 15 menit).
+  - Password disimpan dengan hashing **PBKDF2**, bukan plaintext.
+- **SQL Injection:**
+  - Query yang menerima input menggunakan Django ORM dan `Q` objects.
+  - Payload SQLi dasar (mis. `' OR '1'='1'`) tidak memanipulasi struktur query.
+- **Code Injection / XSS:**
+  - Input teks (seperti review) disanitasi menggunakan `strip_tags()` dan `escape()`.
+  - Template engine auto-escaping aktif mencegah eksekusi script.
+
+### 2.4 Exploitation & Testing
+
+Eksploitasi dilakukan untuk memvalidasi keberadaan kerentanan pada aplikasi:
+
+| Kerentanan | Skenario Pengujian | Input / Payload | Hasil | Status |
+|------------|-------------------|-----------------|-------|--------|
+| **SQL Injection** | Riwayat perjalanan / Pencarian | `' OR '1'='1' --` | Payload diperlakukan sebagai literal string, tidak ada modifikasi query | ✅ **Aman** |
+| **CSRF** | Endpoint `cancel_ride` & `logout` | POST tanpa CSRF token | Ditolak oleh server (HTTP `403 Forbidden`), aksi dibatalkan | ✅ **Aman** |
+| **Broken Authentication** | Halaman Login (Brute-force) | 6x percobaan login berturut-turut | Percobaan ke-6 ditolak sementara (Rate Limit 15 menit) | ✅ **Aman** |
+| **Code Injection / XSS** | Form Review Pesanan | `<script>alert('Hacked')</script>` | Tag `<script>` di-strip, teks tidak dieksekusi di browser | ✅ **Aman** |
+
+### 2.5 Reporting & Remediation
+
+**📋 Temuan Utama (Pengujian Manual):**
+- ✅ Aplikasi menunjukkan **mitigasi yang sangat kuat** untuk area kerentanan yang diuji:
+  - **SQL Injection** dicegah penuh oleh penggunaan Django ORM.
+  - **CSRF Protection** diimplementasikan dengan sempurna pada semua state-changing endpoint.
+  - **Broken Authentication** dimitigasi efektif menggunakan kombinasi hashing PBKDF2 dan rate limiting.
+  - **Code Injection / XSS** ditangani dengan baik melalui sanitasi backend dan auto-escaping di frontend.
+
+**🔎 Analisis Temuan Pemindaian Otomatis (OWASP ZAP):**
+Selain pengujian eksploitasi manual, pemindaian otomatis menghasilkan beberapa peringatan. Kerentanan ini belum diimplementasikan perbaikannya di *source code* karena lebih sesuai diterapkan pada konfigurasi *environment / server* di tahap *deployment (Production)*:
+
+| Peringatan (Alert) | Risiko | Analisis Keamanan & Justifikasi | Saran Perbaikan (Remediation) |
+|-------------------|--------|--------------------------------|-------------------------------|
+| **Content Security Policy (CSP) Header Not Set** | 🔶 Medium | Server belum mendefinisikan header CSP yang membatasi eksekusi skrip dari sumber tidak terpercaya. | Tambahkan *middleware* CSP di Django (mis. `django-csp`) atau atur via *reverse proxy* (Nginx). |
+| **Cookie No HttpOnly Flag** | ⚠️ Low | Cookie bawaan (seperti CSRF token) terdeteksi tidak memiliki flag `HttpOnly`. | Konfigurasikan `CSRF_COOKIE_HTTPONLY = True` dan `SESSION_COOKIE_HTTPONLY = True` di `settings.py` saat produksi. |
+| **Server Leaks Version Information** | ⚠️ Low | Server development (WSGIServer) membocorkan informasi versi pada HTTP Header respons. | Gunakan web server produksi (Gunicorn/Nginx) yang secara otomatis menyembunyikan header "Server". |
+| **User Controllable HTML Element Attribute** | ℹ️ Info | ZAP mencurigai input pengguna direfleksikan langsung ke elemen HTML (Potensi XSS). | ✅ **False Positive**: Input telah disanitasi backend (`strip_tags`) dan di-*escape* oleh *template* Django. |
+| **Authentication / Session Management** | ℹ️ Info | ZAP mendeteksi request yang mengarah pada fitur manajemen sesi/otentikasi. | ✅ **Bukan Celah**: Ini mengonfirmasi bahwa fungsionalitas *tracking session* berjalan semestinya. |
+
+**⚠️ Rekomendasi Tambahan (Security Enhancements):**
+1. **Enkripsi Transport:** Gunakan **HTTPS/TLS** di lingkungan produksi untuk melindungi credential dan session cookie dari sniffing (Man-in-the-Middle attacks).
+2. **Security Headers:** Terapkan header keamanan HTTP tambahan seperti `X-Frame-Options`, `X-Content-Type-Options`, dan `Content-Security-Policy (CSP)`.
+3. **Strict Cookie Policies:** Perkuat keamanan session cookie dengan flag `Secure` dan `HttpOnly` di deployment nyata.
+4. **Audit Logging:** Implementasikan audit trail terpusat untuk memantau perubahan status *ride* dan aktivitas login/logout kritis.
+5. **Advanced Validation:** Pertimbangkan penambahan validasi *server-side* yang lebih ketat dengan *allowlist* untuk semua input string.
+
+### 2.6 Kesimpulan
+
+Aplikasi **telah lulus seluruh tahap pengujian** sesuai kasus penggunaan pada tugas ini. Fokus pentesting berhasil mengonfirmasi bahwa kendali keamanan (Code Injection, Broken Authentication, CSRF, dan SQL Injection) berfungsi sebagaimana mestinya dan mampu menahan serangan dasar hingga menengah. Untuk penerapan di lingkungan *production*, penerapan protokol HTTPS dan Security Headers menjadi prioritas selanjutnya sebagai *defense-in-depth*.
