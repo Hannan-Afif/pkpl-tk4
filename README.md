@@ -787,19 +787,69 @@ Pengujian unit (Unit Testing) berfokus pada validasi teknis dari kontrol keamana
 
 ### 1.1 Skenario dan Hasil Pengujian Keamanan
 
-![Hasil Unti Testing](image-3.png)
+Total **29 test cases** telah dijalankan dan seluruhnya **PASSED (100%)**.
 
-| No | Fungsi Pengujian | Target Kerentanan (CWE) | Deskripsi Skenario | Status |
-|:---:|---|---|---|:---:|
-| 1 | `test_sqli_prevention_on_search` | SQL Injection (CWE-89) | Mengirimkan *payload malicious* (`' OR '1'='1`) pada parameter pencarian riwayat perjalanan untuk memverifikasi fungsionalitas ORM dan *parameterized query*. | ✅ **PASS** |
-| 2 | `test_xss_prevention_on_ride_review` | Code Injection / XSS (CWE-79) | Mensimulasikan input *review* yang mengandung tag HTML/Script (`<script>alert('Hacked')</script>`). Memverifikasi fungsi `strip_tags` dan sanitasi *backend*. | ✅ **PASS** |
-| 3 | `test_password_hashing` | Broken Authentication (CWE-256) | Memastikan *password* pengguna (`SecurePass123`) disimpan dalam bentuk *hash* dan tidak terekspos dalam bentuk *plaintext*. | ✅ **PASS** |
-| 4 | `test_brute_force_rate_limiting` | Broken Authentication (CWE-916) | Mensimulasikan serangan *Brute-Force* dengan melakukan 5x percobaan *login* gagal beruntun. Memastikan percobaan ke-6 ditolak sementara waktu. | ✅ **PASS** |
-| 5 | `test_csrf_protection_on_cancel_ride` | CSRF (CWE-352) | Mengirimkan *request* POST (pembatalan perjalanan) tanpa menyertakan `CSRF Token`. Memverifikasi sistem menolak aksi dengan merespons `HTTP 403 Forbidden`. | ✅ **PASS** |
+![Hasil Unit Testing - 29 Tests](image-3.png)
+
+#### SQL Injection Prevention (CWE-89) — 5 Tests
+
+| No | Fungsi Pengujian | Deskripsi Skenario | Status |
+|:---:|---|---|:---:|
+| 1 | `test_sqli_prevention_on_search` | Mengirimkan payload SQLi (`' OR '1'='1`) pada parameter pencarian riwayat perjalanan. Memverifikasi ORM memparameterisasi query dengan aman. | ✅ **PASS** |
+| 2 | `test_sqli_login_bypass` | Mengirimkan payload SQL Injection bypass (`' OR '1'='1' --`, `admin' --`, `' OR 1=1 --`) pada form login. Memastikan tidak ada bypass autentikasi. | ✅ **PASS** |
+| 3 | `test_sqli_union_payload_on_search` | Mengirimkan UNION-based SQLi payload (`' UNION SELECT * FROM users --`, dll.) pada fitur pencarian. Memastikan tidak ada data leakage. | ✅ **PASS** |
+| 4 | `test_sqli_drop_table_payload` | Mengirimkan DROP TABLE payload (`'; DROP TABLE users; --`, dll.) pada fitur pencarian. Memverifikasi database tetap utuh setelah payload dikirim. | ✅ **PASS** |
+| 5 | `test_sqli_on_register` | Mengirimkan SQLi payload destruktif pada form registrasi. Memverifikasi input disimpan sebagai literal string dan tidak memanipulasi query. | ✅ **PASS** |
+
+#### Code Injection / XSS Prevention (CWE-79) — 6 Tests
+
+| No | Fungsi Pengujian | Deskripsi Skenario | Status |
+|:---:|---|---|:---:|
+| 6 | `test_xss_prevention_on_ride_review` | Mengirimkan `<script>alert('Hacked')</script>` pada field review. Memverifikasi `strip_tags` menghilangkan tag HTML. | ✅ **PASS** |
+| 7 | `test_xss_html_injection_on_review` | Mengirimkan variasi payload HTML/XSS (`<h1>Hacked</h1>`, `<img src=x onerror=...>`, `<svg/onload=...>`) pada review. Memastikan semua tag di-strip. | ✅ **PASS** |
+| 8 | `test_xss_on_register_username` | Mengirimkan payload XSS pada field username saat registrasi. Memverifikasi username tersimpan tanpa tag HTML. | ✅ **PASS** |
+| 9 | `test_xss_on_register_full_name` | Mengirimkan payload XSS pada field full_name saat registrasi. Memastikan input disanitasi. | ✅ **PASS** |
+| 10 | `test_xss_on_ride_create` | Mengirimkan payload XSS pada field pickup dan dropoff location. Memverifikasi sanitasi input pada pembuatan perjalanan. | ✅ **PASS** |
+| 11 | `test_template_injection` | Mengirimkan payload SSTI (`{{7*7}}`, `{{config}}`, `{{settings.SECRET_KEY}}`) pada fitur search. Memastikan template engine tidak mengeksekusi input. | ✅ **PASS** |
+
+#### Broken Authentication Prevention (CWE-256/CWE-916) — 8 Tests
+
+| No | Fungsi Pengujian | Deskripsi Skenario | Status |
+|:---:|---|---|:---:|
+| 12 | `test_password_hashing` | Memastikan password pengguna disimpan dalam bentuk hash PBKDF2, bukan plaintext. | ✅ **PASS** |
+| 13 | `test_brute_force_rate_limiting` | Mensimulasikan serangan Brute-Force: 5x login gagal → percobaan ke-6 ditolak (rate limit 15 menit). | ✅ **PASS** |
+| 14 | `test_session_invalidation_after_logout` | Login → logout → coba akses dashboard. Memastikan session di-invalidate setelah logout. | ✅ **PASS** |
+| 15 | `test_protected_page_without_login` | Mengakses 6 halaman terproteksi tanpa autentikasi. Memastikan semua redirect ke halaman login. | ✅ **PASS** |
+| 16 | `test_rbac_passenger_cannot_access_driver_views` | Passenger mencoba akses endpoint driver (queue, accept, start, complete ride). Semua ditolak (HTTP 403). | ✅ **PASS** |
+| 17 | `test_rbac_driver_cannot_access_passenger_views` | Driver mencoba akses endpoint passenger (create, cancel, rate ride). Semua ditolak (HTTP 403). | ✅ **PASS** |
+| 18 | `test_rbac_non_admin_cannot_access_admin_panel` | Passenger dan Driver mencoba akses admin panel. Keduanya ditolak (HTTP 403). | ✅ **PASS** |
+| 19 | `test_login_valid_credentials` | Login dengan kredensial valid. Memastikan berhasil redirect ke dashboard. | ✅ **PASS** |
+| 20 | `test_login_invalid_credentials` | Login dengan password salah. Memastikan mendapat pesan error yang seragam. | ✅ **PASS** |
+| 21 | `test_login_after_logout_requires_reauth` | Login → logout → akses dashboard. Memastikan harus login ulang. | ✅ **PASS** |
+
+#### CSRF Protection (CWE-352) — 8 Tests
+
+| No | Fungsi Pengujian | Deskripsi Skenario | Status |
+|:---:|---|---|:---:|
+| 22 | `test_csrf_protection_on_cancel_ride` | POST cancel ride tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 23 | `test_csrf_protection_on_ride_create` | POST ride_create tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 24 | `test_csrf_protection_on_rate_ride` | POST rate_ride tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 25 | `test_csrf_protection_on_accept_ride` | POST accept_ride tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 26 | `test_csrf_protection_on_start_ride` | POST start_ride tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 27 | `test_csrf_protection_on_complete_ride` | POST complete_ride tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 28 | `test_csrf_protection_on_logout` | POST logout tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
+| 29 | `test_csrf_protection_on_register` | POST register tanpa CSRF token. Ditolak (HTTP 403). | ✅ **PASS** |
 
 ### 1.2 Kesimpulan Unit Testing
 
-Seluruh skenario pengujian unit keamanan berhasil dieksekusi tanpa ada kegagalan (100% *Pass Rate*). Hal ini membuktikan bahwa mekanisme pertahanan aplikatif di tingkat fungsi dan *controller* (`views.py`) telah bekerja secara efektif dan sesuai dengan desain *secure coding*.
+Seluruh **29 skenario** pengujian unit keamanan berhasil dieksekusi tanpa ada kegagalan (**100% Pass Rate**). Cakupan pengujian meliputi:
+
+- **SQL Injection (5 tests):** Login bypass, UNION-based, DROP TABLE, search, dan register — semua dicegah oleh Django ORM.
+- **Code Injection / XSS (6 tests):** Script injection, HTML injection, SSTI pada review, registrasi, dan ride creation — semua disanitasi oleh `strip_tags()` dan auto-escaping.
+- **Broken Authentication (10 tests):** Password hashing, rate limiting, session invalidation, RBAC, dan validasi kredensial — semua berfungsi sesuai desain.
+- **CSRF (8 tests):** Seluruh 8 endpoint write (cancel, create, rate, accept, start, complete, logout, register) menolak request tanpa CSRF token.
+
+Hal ini membuktikan bahwa mekanisme pertahanan di tingkat fungsi dan controller (`views.py`) telah bekerja secara efektif dan sesuai dengan desain secure coding.
 
 ---
 
