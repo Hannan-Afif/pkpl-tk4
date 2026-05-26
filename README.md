@@ -771,9 +771,15 @@ Kerentanan yang ditangani dalam aplikasi ini:
 
 ---
 
+</details>
 
+<details>
+
+<summary>
 
 # Unit Testing dan Pentesting Aplikasi Ride-Hailing (PKPL Tugas 4)
+
+</summary>
 
 ## 1. Laporan Unit Testing
 
@@ -918,3 +924,5 @@ Selain pengujian eksploitasi manual, pemindaian otomatis menghasilkan beberapa p
 ### 2.6 Kesimpulan
 
 Aplikasi **telah lulus seluruh tahap pengujian** sesuai kasus penggunaan pada tugas ini. Fokus pentesting berhasil mengonfirmasi bahwa kendali keamanan (Code Injection, Broken Authentication, CSRF, dan SQL Injection) berfungsi sebagaimana mestinya dan mampu menahan serangan dasar hingga menengah. Untuk penerapan di lingkungan *production*, penerapan protokol HTTPS dan Security Headers menjadi prioritas selanjutnya sebagai *defense-in-depth*.
+
+</details>
